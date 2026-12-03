@@ -1,0 +1,985 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#05070a">
+  <meta name="description" content="Проводник Branch — визуальный файловый менеджер для Android с ветвящейся структурой папок и файлов.">
+  <title>Проводник Branch — файлы в виде ветвей</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #05070a;
+      --surface: #0b1117;
+      --surface-raised: #101922;
+      --text: #eaf2ff;
+      --muted: #a4b0bf;
+      --accent: #19f6e6;
+      --accent-secondary: #32e875;
+      --border: rgba(25, 246, 230, .28);
+      --glow: rgba(25, 246, 230, .12);
+      --shadow: 0 0 30px rgba(25, 246, 230, .08);
+      --header-background: rgba(5, 7, 10, .82);
+      --focus: #ffe66d;
+      --max-width: 1160px;
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --background: #f6fafb;
+      --surface: #ffffff;
+      --surface-raised: #edf5f5;
+      --text: #102029;
+      --muted: #4d6068;
+      --accent: #007e7a;
+      --accent-secondary: #16864a;
+      --border: rgba(0, 126, 122, .28);
+      --glow: rgba(0, 126, 122, .08);
+      --shadow: 0 8px 28px rgba(10, 50, 55, .08);
+      --header-background: rgba(246, 250, 251, .88);
+      --focus: #9b4b00;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 88px;
+    }
+
+    body {
+      min-width: 320px;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 78% 7%, var(--glow), transparent 34rem),
+        var(--background);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+      transition: background-color .25s ease, color .25s ease;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    button,
+    a {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:focus-visible,
+    a:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 4px;
+    }
+
+    .skip-link {
+      position: fixed;
+      z-index: 10;
+      top: 12px;
+      left: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text);
+      transform: translateY(-160%);
+    }
+
+    .skip-link:focus {
+      transform: translateY(0);
+    }
+
+    .container {
+      width: min(var(--max-width), calc(100% - 40px));
+      margin-inline: auto;
+    }
+
+    .site-header {
+      position: sticky;
+      z-index: 5;
+      top: 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--header-background);
+      backdrop-filter: blur(16px);
+    }
+
+    .header-inner {
+      display: flex;
+      min-height: 72px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      color: var(--text);
+      font-weight: 800;
+      letter-spacing: -.03em;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      color: var(--accent);
+      box-shadow: 0 0 18px var(--glow);
+    }
+
+    .brand-mark svg {
+      width: 21px;
+      height: 21px;
+    }
+
+    .nav-wrap {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .main-nav {
+      display: flex;
+      align-items: center;
+      gap: clamp(12px, 2vw, 25px);
+    }
+
+    .main-nav a {
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 650;
+      text-decoration: none;
+      transition: color .2s ease;
+    }
+
+    .main-nav a:hover {
+      color: var(--accent);
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      min-height: 42px;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--accent);
+      box-shadow: 0 0 18px var(--glow);
+    }
+
+    .theme-icon {
+      color: var(--accent);
+      font-size: 17px;
+      line-height: 1;
+    }
+
+    .hero {
+      position: relative;
+      display: grid;
+      min-height: 660px;
+      grid-template-columns: 1.03fr .97fr;
+      align-items: center;
+      gap: 44px;
+      padding-block: 82px 92px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      width: 24px;
+      height: 1px;
+      background: currentColor;
+      content: "";
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin-top: 0;
+    }
+
+    h1 {
+      max-width: 720px;
+      margin-bottom: 22px;
+      font-size: clamp(38px, 6vw, 72px);
+      font-weight: 850;
+      letter-spacing: -.065em;
+      line-height: 1.04;
+    }
+
+    .gradient-text {
+      background: linear-gradient(100deg, var(--accent), var(--accent-secondary));
+      background-clip: text;
+      color: transparent;
+      -webkit-background-clip: text;
+    }
+
+    .hero-copy {
+      max-width: 590px;
+      margin-bottom: 30px;
+      color: var(--muted);
+      font-size: clamp(17px, 2vw, 20px);
+      line-height: 1.7;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .button-link {
+      display: inline-flex;
+      min-height: 50px;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px 18px;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 750;
+      text-decoration: none;
+      transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+    }
+
+    .button-link:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      box-shadow: 0 0 20px var(--glow);
+    }
+
+    .button-link.primary {
+      border-color: transparent;
+      background: linear-gradient(105deg, var(--accent), var(--accent-secondary));
+      color: #031011;
+    }
+
+    :root[data-theme="light"] .button-link.primary {
+      color: #ffffff;
+    }
+
+    .hero-art {
+      position: relative;
+      min-height: 420px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 25px;
+      background:
+        radial-gradient(circle at 57% 44%, var(--glow), transparent 52%),
+        var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .art-label {
+      position: absolute;
+      top: 20px;
+      left: 22px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .branch-art {
+      position: absolute;
+      inset: 52px 14px 14px;
+      width: calc(100% - 28px);
+      height: calc(100% - 66px);
+    }
+
+    .branch-line {
+      fill: none;
+      stroke: var(--accent);
+      stroke-linecap: round;
+      stroke-width: 3;
+      filter: drop-shadow(0 0 7px var(--accent));
+    }
+
+    .branch-line.secondary {
+      stroke: var(--accent-secondary);
+      filter: drop-shadow(0 0 7px var(--accent-secondary));
+    }
+
+    .node {
+      fill: var(--surface);
+      stroke: var(--accent);
+      stroke-width: 2;
+    }
+
+    .node.secondary {
+      stroke: var(--accent-secondary);
+    }
+
+    .art-text {
+      fill: var(--text);
+      font-family: system-ui, sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .art-subtext {
+      fill: var(--muted);
+      font-family: system-ui, sans-serif;
+      font-size: 9px;
+    }
+
+    .section {
+      padding-block: 82px;
+      border-top: 1px solid var(--border);
+    }
+
+    .section-header {
+      max-width: 720px;
+      margin-bottom: 36px;
+    }
+
+    .section-header h2 {
+      margin-bottom: 12px;
+      font-size: clamp(28px, 4vw, 44px);
+      font-weight: 820;
+      letter-spacing: -.045em;
+      line-height: 1.15;
+    }
+
+    .section-header p {
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: 17px;
+    }
+
+    .step-grid,
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .feature-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .card {
+      position: relative;
+      min-height: 210px;
+      padding: 24px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 17px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .card::after {
+      position: absolute;
+      right: -35px;
+      bottom: -55px;
+      width: 120px;
+      height: 120px;
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      content: "";
+      opacity: .42;
+    }
+
+    .card-icon {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      margin-bottom: 18px;
+      place-items: center;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      background: var(--surface-raised);
+      color: var(--accent);
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .step-number {
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 850;
+      letter-spacing: .12em;
+    }
+
+    .card h3 {
+      margin-bottom: 9px;
+      font-size: 19px;
+      font-weight: 780;
+      letter-spacing: -.02em;
+    }
+
+    .card p {
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .steps .card {
+      min-height: 230px;
+    }
+
+    .feature-grid .card {
+      min-height: 190px;
+    }
+
+    .audience-panel {
+      display: grid;
+      grid-template-columns: .9fr 1.1fr;
+      align-items: center;
+      gap: 32px;
+      padding: clamp(24px, 5vw, 48px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      background:
+        linear-gradient(120deg, var(--glow), transparent 65%),
+        var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .audience-panel h2 {
+      margin-bottom: 12px;
+      font-size: clamp(27px, 4vw, 40px);
+      letter-spacing: -.045em;
+      line-height: 1.15;
+    }
+
+    .audience-panel p {
+      margin-bottom: 0;
+      color: var(--muted);
+    }
+
+    .audience-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .audience-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .check {
+      flex: 0 0 auto;
+      color: var(--accent-secondary);
+      font-weight: 900;
+    }
+
+    .status-card {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 24px;
+      padding: clamp(24px, 4vw, 38px);
+      border: 1px solid var(--border);
+      border-radius: 19px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .status-card h3 {
+      margin-bottom: 10px;
+      font-size: 22px;
+    }
+
+    .status-card p {
+      max-width: 760px;
+      margin-bottom: 0;
+      color: var(--muted);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 13px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 750;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-secondary);
+      box-shadow: 0 0 12px var(--accent-secondary);
+    }
+
+    .site-footer {
+      padding-block: 30px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .footer-inner p {
+      margin: 0;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 17px;
+    }
+
+    .footer-links a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+
+    .footer-links a:hover {
+      color: var(--accent);
+    }
+
+    @media (max-width: 850px) {
+      .header-inner {
+        min-height: 66px;
+      }
+
+      .main-nav {
+        gap: 12px;
+      }
+
+      .main-nav a {
+        font-size: 13px;
+      }
+
+      .hero {
+        min-height: 0;
+        grid-template-columns: 1fr;
+        gap: 38px;
+        padding-block: 70px;
+      }
+
+      .hero-art {
+        min-height: 370px;
+      }
+
+      .step-grid,
+      .feature-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .audience-panel {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .container {
+        width: min(100% - 32px, var(--max-width));
+      }
+
+      .header-inner {
+        flex-wrap: wrap;
+        gap: 10px;
+        padding-block: 12px;
+      }
+
+      .nav-wrap {
+        width: 100%;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .main-nav {
+        min-width: 0;
+        gap: 15px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+
+      .main-nav::-webkit-scrollbar {
+        display: none;
+      }
+
+      .main-nav a {
+        flex: 0 0 auto;
+        font-size: 12px;
+      }
+
+      .theme-toggle {
+        min-height: 38px;
+        padding: 7px 10px;
+        font-size: 12px;
+      }
+
+      .hero {
+        padding-block: 54px 62px;
+      }
+
+      h1 {
+        font-size: clamp(38px, 12vw, 56px);
+      }
+
+      .hero-art {
+        min-height: 310px;
+        border-radius: 19px;
+      }
+
+      .section {
+        padding-block: 60px;
+      }
+
+      .step-grid,
+      .feature-grid,
+      .audience-list {
+        grid-template-columns: 1fr;
+      }
+
+      .card,
+      .steps .card,
+      .feature-grid .card {
+        min-height: 0;
+      }
+
+      .status-card {
+        grid-template-columns: 1fr;
+        align-items: start;
+      }
+
+      .status-badge {
+        justify-self: start;
+      }
+
+      .footer-inner {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="Проводник Branch — на главную">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M5 19V5m0 7h6m0 0V7m0 5v6m0-6h8M11 7h7m-7 11h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="5" cy="5" r="1.5" fill="currentColor"/>
+            <circle cx="19" cy="12" r="1.5" fill="currentColor"/>
+            <circle cx="18" cy="7" r="1.5" fill="currentColor"/>
+            <circle cx="16" cy="18" r="1.5" fill="currentColor"/>
+          </svg>
+        </span>
+        <span>Проводник Branch</span>
+      </a>
+
+      <div class="nav-wrap">
+        <nav class="main-nav" aria-label="Навигация по разделам">
+          <a href="#how">Как работает</a>
+          <a href="#features">Особенности</a>
+          <a href="#audience">Для кого</a>
+          <a href="#status">Статус</a>
+        </nav>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Включить светлую тему" aria-pressed="false">
+          <span class="theme-icon" id="themeIcon" aria-hidden="true">☼</span>
+          <span id="themeLabel">Светлая тема</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="container hero" id="top" aria-labelledby="hero-title">
+      <div>
+        <span class="eyebrow">Файловая структура по-новому</span>
+        <h1 id="hero-title">Папки и файлы — <span class="gradient-text">как ветви</span></h1>
+        <p class="hero-copy">
+          «Проводник Branch» — Android-приложение, которое показывает содержимое выбранной папки
+          в виде связанной ветвящейся структуры. Колонки помогают видеть глубину вложенности,
+          а файлы и папки — находить визуально.
+        </p>
+        <div class="hero-actions">
+          <a class="button-link primary" href="#how">Узнать, как это работает <span aria-hidden="true">↓</span></a>
+          <a class="button-link" href="#features">Посмотреть особенности</a>
+        </div>
+      </div>
+
+      <div class="hero-art" role="img" aria-label="Иллюстрация: выбранная папка связана ветвями с вложенными папками и файлами">
+        <span class="art-label" aria-hidden="true">Структура папок</span>
+        <svg class="branch-art" viewBox="0 0 560 340" aria-hidden="true">
+          <path class="branch-line" d="M74 160H178V83H293"/>
+          <path class="branch-line secondary" d="M178 160V242H293"/>
+          <path class="branch-line" d="M293 83H389V47H484"/>
+          <path class="branch-line secondary" d="M293 83H389V119H484"/>
+          <path class="branch-line" d="M293 242H389V206H484"/>
+          <path class="branch-line secondary" d="M293 242H389V278H484"/>
+
+          <rect class="node" x="26" y="136" width="97" height="48" rx="12"/>
+          <text class="art-text" x="43" y="157">Корень</text>
+          <text class="art-subtext" x="43" y="172">выбранная папка</text>
+
+          <rect class="node secondary" x="238" y="59" width="108" height="48" rx="12"/>
+          <text class="art-text" x="255" y="80">Документы</text>
+          <text class="art-subtext" x="255" y="95">папка</text>
+
+          <rect class="node" x="238" y="218" width="108" height="48" rx="12"/>
+          <text class="art-text" x="255" y="239">Изображения</text>
+          <text class="art-subtext" x="255" y="254">папка</text>
+
+          <rect class="node secondary" x="437" y="25" width="104" height="44" rx="11"/>
+          <text class="art-text" x="453" y="44">Заметки</text>
+          <text class="art-subtext" x="453" y="58">папка</text>
+
+          <rect class="node" x="437" y="97" width="104" height="44" rx="11"/>
+          <text class="art-text" x="453" y="116">Отчёт.pdf</text>
+          <text class="art-subtext" x="453" y="130">файл</text>
+
+          <rect class="node" x="437" y="184" width="104" height="44" rx="11"/>
+          <text class="art-text" x="453" y="203">Фото.jpg</text>
+          <text class="art-subtext" x="453" y="217">файл</text>
+
+          <rect class="node secondary" x="437" y="256" width="104" height="44" rx="11"/>
+          <text class="art-text" x="453" y="275">Архивы</text>
+          <text class="art-subtext" x="453" y="289">папка</text>
+
+          <circle cx="178" cy="160" r="5" fill="var(--accent)"/>
+          <circle cx="389" cy="83" r="5" fill="var(--accent-secondary)"/>
+          <circle cx="389" cy="242" r="5" fill="var(--accent)"/>
+        </svg>
+      </div>
+    </section>
+
+    <section class="section" id="how" aria-labelledby="how-title">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Простой сценарий</span>
+          <h2 id="how-title">Как это работает</h2>
+          <p>Три шага от выбора папки до обзора её структуры.</p>
+        </div>
+        <div class="step-grid steps">
+          <article class="card">
+            <span class="step-number">ШАГ 01</span>
+            <div class="card-icon" aria-hidden="true">⌕</div>
+            <h3>Выберите папку</h3>
+            <p>Откройте системный Android-проводник и выберите папку, содержимое которой хотите просмотреть.</p>
+          </article>
+          <article class="card">
+            <span class="step-number">ШАГ 02</span>
+            <div class="card-icon" aria-hidden="true">⑂</div>
+            <h3>Изучите ветви</h3>
+            <p>Папки и файлы отображаются связанными элементами, а соседние колонки показывают уровни вложенности.</p>
+          </article>
+          <article class="card">
+            <span class="step-number">ШАГ 03</span>
+            <div class="card-icon" aria-hidden="true">⤢</div>
+            <h3>Настройте вид</h3>
+            <p>Меняйте масштаб, переключайте отображение диска F и подбирайте цвета элементов интерфейса.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features" aria-labelledby="features-title">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Возможности интерфейса</span>
+          <h2 id="features-title">Структура, которую легко увидеть</h2>
+          <p>Основные функции «Проводник Branch» сосредоточены на визуальном просмотре папок и настройке отображения.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">⑂</div>
+            <h3>Ветвящаяся схема</h3>
+            <p>Папки и файлы показываются как связанные ветви, а не только как плоский перечень.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">▥</div>
+            <h3>Колонки вложенности</h3>
+            <p>Разделение по колонкам помогает ориентироваться в глубине выбранной структуры.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">⌕</div>
+            <h3>Выбор через Android</h3>
+            <p>Папка выбирается через системный Android-проводник, после чего можно просматривать её содержимое.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">⤢</div>
+            <h3>Управление масштабом</h3>
+            <p>Увеличивайте или уменьшайте масштаб, чтобы подобрать удобный размер схемы.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">F</div>
+            <h3>Переключатель диска F</h3>
+            <p>Отображение диска F можно включать и выключать переключателем в приложении.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">◉</div>
+            <h3>Настройка цветов</h3>
+            <p>Настраивайте цвета фона, ветвей, папок, файлов и обводки карточек под себя.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="audience" aria-labelledby="audience-title">
+      <div class="container">
+        <div class="audience-panel">
+          <div>
+            <span class="eyebrow">Для кого</span>
+            <h2 id="audience-title">Для тех, кому важен обзор</h2>
+            <p>Ветвящееся представление может быть удобным, когда хочется видеть связи между уровнями папок, а не только открывать их по одной.</p>
+          </div>
+          <ul class="audience-list">
+            <li><span class="check" aria-hidden="true">✓</span><span>Тем, кто предпочитает визуальную навигацию</span></li>
+            <li><span class="check" aria-hidden="true">✓</span><span>Тем, кто изучает вложенность папок</span></li>
+            <li><span class="check" aria-hidden="true">✓</span><span>Тем, кому важно настроить цвета и масштаб</span></li>
+            <li><span class="check" aria-hidden="true">✓</span><span>Тем, кто хочет видеть содержимое в виде схемы</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="status" aria-labelledby="status-title">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">О проекте</span>
+          <h2 id="status-title">Независимый Android-проект</h2>
+          <p>Страница описывает назначение приложения и перечисленные функции без обещаний о неподтверждённой совместимости или распространении.</p>
+        </div>
+        <div class="status-card">
+          <div>
+            <h3>Доступность сборки уточняется</h3>
+            <p>«Проводник Branch» — независимый проект для Android. Актуальная доступность APK и сборки может уточняться; на этой странице нет фиктивной кнопки скачивания или ссылки на магазин.</p>
+          </div>
+          <span class="status-badge"><span class="status-dot" aria-hidden="true"></span>Статус: уточняется</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>© <span id="currentYear"></span> «Проводник Branch» · Независимый Android-проект</p>
+      <nav class="footer-links" aria-label="Ссылки в подвале">
+        <a href="#top">В начало</a>
+        <a href="#features">Особенности</a>
+        <a href="#status">Статус проекта</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const toggle = document.getElementById("themeToggle");
+      const label = document.getElementById("themeLabel");
+      const icon = document.getElementById("themeIcon");
+      const themeColor = document.querySelector('meta[name="theme-color"]');
+      const year = document.getElementById("currentYear");
+      const storageKey = "branch-site-theme";
+
+      year.textContent = String(new Date().getFullYear());
+
+      function setTheme(theme) {
+        const isLight = theme === "light";
+        root.dataset.theme = isLight ? "light" : "dark";
+        toggle.setAttribute("aria-pressed", String(isLight));
+        toggle.setAttribute(
+          "aria-label",
+          isLight ? "Включить тёмную тему" : "Включить светлую тему"
+        );
+        label.textContent = isLight ? "Тёмная тема" : "Светлая тема";
+        icon.textContent = isLight ? "☾" : "☼";
+        themeColor.setAttribute("content", isLight ? "#f6fafb" : "#05070a");
+      }
+
+      let savedTheme = null;
+      try {
+        savedTheme = localStorage.getItem(storageKey);
+      } catch (error) {
+        savedTheme = null;
+      }
+
+      const systemPrefersLight = window.matchMedia &&
+        window.matchMedia("(prefers-color-scheme: light)").matches;
+      setTheme(savedTheme || (systemPrefersLight ? "light" : "dark"));
+
+      toggle.addEventListener("click", function () {
+        const nextTheme = root.dataset.theme === "light" ? "dark" : "light";
+        setTheme(nextTheme);
+        try {
+          localStorage.setItem(storageKey, nextTheme);
+        } catch (error) {
+          /* Переключатель продолжает работать, даже если хранилище недоступно. */
+        }
+      });
+    }());
+  </script>
+</body>
+</html>
