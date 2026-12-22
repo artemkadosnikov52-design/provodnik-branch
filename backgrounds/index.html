@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Каталог фонов — Проводник Branch</title>
+  <style>
+    body{margin:0;background:#050807;color:#eaf2ff;font-family:system-ui,-apple-system,sans-serif;padding:20px}
+    .wrap{max-width:960px;margin:0 auto}
+    h1{color:#2af5a5;font-size:24px;margin:0 0 8px}
+    p{color:#94a3b8;font-size:14px;margin:0 0 20px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+    .card{background:#0b1117;border:1px solid rgba(42,245,165,.3);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+    .preview{height:160px;background-size:cover;background-position:center}
+    .info{padding:12px;display:flex;flex-direction:column;gap:8px}
+    .title{font-weight:700;font-size:15px}
+    .btns{display:flex;gap:6px}
+    button,a{flex:1;padding:8px 10px;border-radius:10px;border:1px solid #2af5a5;background:#101922;color:#2af5a5;font-size:12px;font-weight:600;text-align:center;text-decoration:none;cursor:pointer}
+    button.primary{background:#2af5a5;color:#04100c}
+    .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#10281e;color:#2af5a5;border:1px solid #2af5a5;padding:10px 16px;border-radius:12px;font-size:13px;display:none}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🖼️ Каталог фонов для «Проводник Branch»</h1>
+  <p>Нажмите «Скопировать ссылку» и вставьте её в настройках тем приложения (или скачайте фон как картинку).</p>
+  <div class="grid" id="grid"></div>
+</div>
+<div class="toast" id="toast">Ссылка скопирована! Вставьте её в поле фона в приложении.</div>
+<script>
+const BASE = "https://github.io";
+const ITEMS = [
+  ["Матрица: Цифровой поток", "matrix.svg"],
+  ["Киберпанк: Неоновая сетка", "cyber.svg"],
+  ["Глубокий космос и туманность", "cosmos.svg"],
+  ["Изумрудные волны", "waves.svg"],
+  ["Тёмные соты (Гексагоны)", "hex.svg"],
+  ["Абстрактные ветви", "branches.svg"],
+  ["Северное сияние", "aurora.svg"],
+  ["Минимализм: Карбон", "carbon.svg"]
+];
+const grid = document.getElementById("grid");
+ITEMS.forEach(([name, file]) => {
+  const url = BASE + file;
+  const el = document.createElement("div");
+  el.className = "card";
+  el.innerHTML = `<div class="preview" style="background-image:url('${file}')"></div>
+    <div class="info"><div class="title">${name}</div>
+    <div class="btns">
+      <button class="primary" onclick="copyUrl('${url}')">Скопировать ссылку</button>
+      <a href="${file}" download>Скачать</a>
+    </div></div>`;
+  grid.appendChild(el);
+});
+function copyUrl(u) {
+  navigator.clipboard.writeText(u);
+  const t = document.getElementById("toast");
+  t.style.display = "block";
+  setTimeout(() => t.style.display = "none", 3000);
+}
+</script>
+</body>
+</html>
