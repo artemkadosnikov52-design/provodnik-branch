@@ -3,61 +3,103 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Каталог фонов — Проводник Branch</title>
+  <title>Каталог фонов (208) — Проводник Branch</title>
   <style>
     body{margin:0;background:#050807;color:#eaf2ff;font-family:system-ui,-apple-system,sans-serif;padding:20px}
     .wrap{max-width:960px;margin:0 auto}
-    h1{color:#2af5a5;font-size:24px;margin:0 0 8px}
-    p{color:#94a3b8;font-size:14px;margin:0 0 20px}
-    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+    h1{color:#2af5a5;font-size:22px;margin:0 0 8px}
+    p{color:#94a3b8;font-size:13px;margin:0 0 14px}
+    .controls{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+    .search{padding:10px 12px;border-radius:12px;border:1px solid rgba(42,245,165,.4);background:#0b1117;color:#eaf2ff;font-size:14px;outline:none}
+    .cats{display:flex;flex-wrap:wrap;gap:6px}
+    .cat-btn{padding:6px 12px;border-radius:999px;border:1px solid rgba(42,245,165,.35);background:#0b1117;color:#94a3b8;font-size:12px;cursor:pointer}
+    .cat-btn.on{background:#2af5a5;color:#04100c;border-color:#2af5a5;font-weight:700}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
     .card{background:#0b1117;border:1px solid rgba(42,245,165,.3);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
-    .preview{height:160px;background-size:cover;background-position:center}
+    .preview{height:150px;background-size:cover;background-position:center}
     .info{padding:12px;display:flex;flex-direction:column;gap:8px}
-    .title{font-weight:700;font-size:15px}
+    .title{font-weight:700;font-size:14px}
     .btns{display:flex;gap:6px}
-    button,a{flex:1;padding:8px 10px;border-radius:10px;border:1px solid #2af5a5;background:#101922;color:#2af5a5;font-size:12px;font-weight:600;text-align:center;text-decoration:none;cursor:pointer}
-    button.primary{background:#2af5a5;color:#04100c}
-    .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#10281e;color:#2af5a5;border:1px solid #2af5a5;padding:10px 16px;border-radius:12px;font-size:13px;display:none}
+    .btn{flex:1;padding:8px 10px;border-radius:10px;border:1px solid #2af5a5;background:#101922;color:#2af5a5;font-size:12px;font-weight:600;text-align:center;text-decoration:none;cursor:pointer}
+    .btn.primary{background:#2af5a5;color:#04100c}
+    .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#10281e;color:#2af5a5;border:1px solid #2af5a5;padding:10px 16px;border-radius:12px;font-size:13px;display:none;z-index:50}
   </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>🖼️ Каталог фонов для «Проводник Branch»</h1>
-  <p>Нажмите «Скопировать ссылку» и вставьте её в настройках тем приложения (или скачайте фон как картинку).</p>
+  <h1>🖼️ Каталог фонов для «Проводник Branch» (208)</h1>
+  <p>Нажмите «Скопировать ссылку» и вставьте её в настройках тем приложения (или скачайте фон).</p>
+  <div class="controls">
+    <input class="search" id="search" type="search" placeholder="Поиск среди 208 фонов (неон, космос, светлый, изумруд)...">
+    <div class="cats" id="cats"></div>
+  </div>
   <div class="grid" id="grid"></div>
 </div>
 <div class="toast" id="toast">Ссылка скопирована! Вставьте её в поле фона в приложении.</div>
 <script>
-const BASE = "https://artemkadosnikov52-design.github.io/provodnik-branch/backgrounds/";
-const ITEMS = [
-  ["Матрица: Цифровой поток", "matrix.svg"],
-  ["Киберпанк: Неоновая сетка", "cyber.svg"],
-  ["Глубокий космос и туманность", "cosmos.svg"],
-  ["Изумрудные волны", "waves.svg"],
-  ["Тёмные соты (Гексагоны)", "hex.svg"],
-  ["Абстрактные ветви", "branches.svg"],
-  ["Северное сияние", "aurora.svg"],
-  ["Минимализм: Карбон", "carbon.svg"]
-];
+const BASE = "https://github.io";
+const CATS = ["Все", "Неон", "Космос", "Сияние", "Волны", "Геометрия", "Ветви", "Тёмные", "Светлые"];
+let ITEMS = [];
+let activeCat = "Все";
 const grid = document.getElementById("grid");
-ITEMS.forEach(([name, file]) => {
-  const url = BASE + file;
-  const el = document.createElement("div");
-  el.className = "card";
-  el.innerHTML = `<div class="preview" style="background-image:url('${file}')"></div>
-    <div class="info"><div class="title">${name}</div>
-    <div class="btns">
-      <button class="primary" onclick="copyUrl('${url}')">Скопировать ссылку</button>
-      <a href="${file}" download>Скачать</a>
-    </div></div>`;
-  grid.appendChild(el);
-});
-function copyUrl(u) {
-  navigator.clipboard.writeText(u);
-  const t = document.getElementById("toast");
-  t.style.display = "block";
-  setTimeout(() => t.style.display = "none", 3000);
+const catsEl = document.getElementById("cats");
+const searchEl = document.getElementById("search");
+const toastEl = document.getElementById("toast");
+
+function showToast() {
+  toastEl.style.display = "block";
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => toastEl.style.display = "none", 2200);
 }
+
+function renderCats() {
+  catsEl.innerHTML = "";
+  CATS.forEach(c => {
+    const b = document.createElement("button");
+    b.className = "cat-btn" + (activeCat === c ? " on" : "");
+    b.textContent = c;
+    b.onclick = () => { activeCat = c; renderCats(); renderGrid(); };
+    catsEl.appendChild(b);
+  });
+}
+
+function renderGrid() {
+  const q = searchEl.value.trim().toLowerCase();
+  grid.innerHTML = "";
+  ITEMS.filter(x => (activeCat === "Все" || x[2] === activeCat) && (!q || x[0].toLowerCase().includes(q)))
+    .forEach(x => {
+      const url = BASE + x[1];
+      const card = document.createElement("div");
+      card.className = "card";
+      const prev = document.createElement("div");
+      prev.className = "preview";
+      prev.style.backgroundImage = "url('" + x[1] + "')";
+      const info = document.createElement("div");
+      info.className = "info";
+      const title = document.createElement("div");
+      title.className = "title";
+      title.textContent = x[0];
+      const btns = document.createElement("div");
+      btns.className = "btns";
+      const copyBtn = document.createElement("button");
+      copyBtn.className = "btn primary";
+      copyBtn.textContent = "Скопировать ссылку";
+      copyBtn.onclick = () => { if (navigator.clipboard) navigator.clipboard.writeText(url); showToast(); };
+      const dlLink = document.createElement("a");
+      dlLink.className = "btn";
+      dlLink.href = x[1];
+      dlLink.download = x[1];
+      dlLink.textContent = "Скачать";
+      btns.append(copyBtn, dlLink);
+      info.append(title, btns);
+      card.append(prev, info);
+      grid.appendChild(card);
+    });
+}
+
+searchEl.oninput = renderGrid;
+renderCats();
+fetch("items.json").then(r => r.json()).then(data => { ITEMS = data; renderGrid(); });
 </script>
 </body>
 </html>
